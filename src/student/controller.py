@@ -21,7 +21,8 @@ class AgentController:
         if agent_id != state.agent_id:
             raise ValueError("The controller was asked to control a different agent")
         if (state.agent_position == state.exit_position
-                and WorldActionType.EXIT in state.allowed_actions):
+                and WorldActionType.EXIT in state.allowed_actions
+                and all(a.artifact_id in state.collected_artifact_ids for a in state.level.artifacts)):
             return WorldAction(WorldActionType.EXIT)
         if (not state.level.patrols
                 and all(a.artifact_id in state.collected_artifact_ids for a in state.level.artifacts)
@@ -112,8 +113,7 @@ class AgentController:
                 if best_finish is None or finish > best_finish:
                     best_finish = finish
                     chosen = first or WorldAction(WorldActionType.EXIT)
-                # EXIT immediately on arrival, consistently with choose_action.
-                continue
+                # Continue exploring past the exit in case an uncollected artifact yields more points.
             if elapsed + 1 >= remaining:
                 continue
             occupied = self._patrol_positions(state, elapsed) if timed else set()
